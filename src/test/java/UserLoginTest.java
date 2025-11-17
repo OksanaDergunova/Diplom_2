@@ -1,55 +1,87 @@
 import io.qameta.allure.junit4.DisplayName;
+import models.LoginModel;
+import models.UserModel;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.*;
+import steps.UserSteps;
 
 public class UserLoginTest extends BaseTest {
 
+    private final UserSteps userSteps = new UserSteps();
     private String testEmail;
     private String testName;
+    private String accessToken;
 
     @Before
     public void setUpUser() {
-        // Генерируем уникальные данные для каждого теста
         testEmail = getRandomEmail();
         testName = getRandomName();
 
-        createUser(testEmail, PASSWORD, testName);
+        UserModel user = new UserModel(testEmail, PASSWORD, testName);
+        var response = userSteps.registerUser(user);
+        userSteps.checkRegistrationSuccess(response);
+        accessToken = response.path("accessToken");
+    }
+
+    @After
+    public void tearDown() {
+        if (accessToken != null) {
+            userSteps.deleteUser(accessToken);
+        }
     }
 
     @Test
     @DisplayName("Вход под существующим пользователем")
     public void loginWithValidCredentialsTest() {
-        String loginRequestBody = "{\"email\": \"" + testEmail + "\", \"password\": \"" + PASSWORD + "\"}";
+        LoginModel loginData = new LoginModel(testEmail, PASSWORD);
 
-        given()
-                .header("Content-type", "application/json")
-                .body(loginRequestBody)
-                .when()
-                .post("/api/auth/login")
-                .then()
-                .statusCode(200)
-                .body("success", equalTo(true))
-                .body("accessToken", startsWith("Bearer "))
-                .body("refreshToken", notNullValue())
-                .body("user.email", equalTo(testEmail))
-                .body("user.name", equalTo(testName));
+        var response = userSteps.loginUser(loginData);
+        userSteps.checkLoginSuccess(response);
     }
 
     @Test
     @DisplayName("Вход с неверным логином и паролем")
     public void loginWithInvalidCredentialsTest() {
-        String loginRequestBody = "{\"email\": \"wrong@ya.ru\", \"password\": \"wrongpass\"}";
+        LoginModel loginData = new LoginModel("wrong@ya.ru", "wrongpass");
 
-        given()
-                .header("Content-type", "application/json")
-                .body(loginRequestBody)
-                .when()
-                .post("/api/auth/login")
-                .then()
-                .statusCode(401)
-                .body("success", equalTo(false));
+        var response = userSteps.loginUser(loginData);
+        userSteps.checkInvalidCredentialsError(response);
+    }
+
+    @Test
+    @DisplayName("Вход с неверным паролем")
+    public void loginWithWrongPasswordTest() {
+        LoginModel loginData = new LoginModel(testEmail, "wrongpassword");
+
+        var response = userSteps.loginUser(loginData);
+        userSteps.checkInvalidCredentialsError(response);
+    }
+
+    @Test
+    @DisplayName("Вход с неверным логином")
+    public void loginWithWrongEmailTest() {
+        LoginModel loginData = new LoginModel("wrongemail", PASSWORD);
+
+        var response = userSteps.loginUser(loginData);
+        userSteps.checkInvalidCredentialsError(response);
+    }
+
+    @Test
+    @DisplayName("Вход без email")
+    public void loginWithoutEmailTest() {
+        LoginModel loginData = new LoginModel("", PASSWORD);
+
+        var response = userSteps.loginUser(loginData);
+        userSteps.checkInvalidCredentialsError(response);
+    }
+
+    @Test
+    @DisplayName("Вход без пароля")
+    public void loginWithoutPasswordTest() {
+        LoginModel loginData = new LoginModel(testEmail, "");
+
+        var response = userSteps.loginUser(loginData);
+        userSteps.checkInvalidCredentialsError(response);
     }
 }

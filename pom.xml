@@ -1,5 +1,5 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.example</groupId>
   <artifactId>Diplom_2</artifactId>
@@ -16,13 +16,18 @@
     <junit.version>4.13.2</junit.version>
     <rest-assured.version>5.3.0</rest-assured.version>
     <data-faker.version>2.5.0</data-faker.version>
+    <jackson.version>2.17.1</jackson.version>
 
     <!-- версия Aspectj -->
-    <aspectj.version>1.9.7</aspectj.version>
+    <aspectj.version>1.9.20</aspectj.version>
     <!-- версия Allure -->
-    <allure.version>2.15.0</allure.version>
+    <allure.version>2.24.0</allure.version>
+    <!-- версия Allure Maven -->
+    <allure.maven.version>2.12.0</allure.maven.version>
     <!-- версия Gson -->
     <gson.version>2.10.1</gson.version>
+    <!-- версия Surefire -->
+    <surefire.version>3.2.5</surefire.version>
   </properties>
 
   <dependencies>
@@ -31,6 +36,28 @@
       <groupId>net.datafaker</groupId>
       <artifactId>datafaker</artifactId>
       <version>${data-faker.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- Jackson для сериализации -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-core</artifactId>
+      <version>${jackson.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-annotations</artifactId>
+      <version>${jackson.version}</version>
       <scope>test</scope>
     </dependency>
 
@@ -49,7 +76,6 @@
       <version>${rest-assured.version}</version>
       <scope>test</scope>
     </dependency>
-
 
     <!-- Gson -->
     <dependency>
@@ -97,7 +123,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.0.0-M9</version>
+        <version>${surefire.version}</version>
         <configuration>
           <testFailureIgnore>false</testFailureIgnore>
           <argLine>
@@ -128,9 +154,9 @@
       <plugin>
         <groupId>io.qameta.allure</groupId>
         <artifactId>allure-maven</artifactId>
-        <version>2.12.0</version>
+        <version>${allure.maven.version}</version>
         <configuration>
-          <reportVersion>2.15.0</reportVersion>
+          <reportVersion>${allure.version}</reportVersion>
         </configuration>
       </plugin>
     </plugins>

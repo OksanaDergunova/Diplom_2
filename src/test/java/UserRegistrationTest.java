@@ -1,72 +1,92 @@
 import io.qameta.allure.junit4.DisplayName;
+import models.UserModel;
+import org.junit.After;
 import org.junit.Test;
-
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.*;
+import steps.UserSteps;
 
 public class UserRegistrationTest extends BaseTest {
+
+    private final UserSteps userSteps = new UserSteps();
+    private String accessToken;
+
+    @After
+    public void tearDown() {
+        // Очистка данных после теста, если пользователь был создан
+        if (accessToken != null) {
+            userSteps.deleteUser(accessToken);
+        }
+    }
 
     @Test
     @DisplayName("Создание уникального пользователя")
     public void createUniqueUserTest() {
-        String email = getRandomEmail();
-        String name = getRandomName();
+        UserModel user = new UserModel(
+                getRandomEmail(),
+                PASSWORD,
+                getRandomName()
+        );
 
-        String registerRequestBody = "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD + "\", \"name\": \"" + name + "\"}";
+        var response = userSteps.registerUser(user);
+        userSteps.checkRegistrationSuccess(response);
 
-        given()
-                .header("Content-type", "application/json")
-                .body(registerRequestBody)
-                .when()
-                .post("/api/auth/register")
-                .then()
-                .statusCode(200)
-                .body("success", equalTo(true))
-                .body("user.email", equalTo(email))
-                .body("user.name", equalTo(name))
-                .body("accessToken", notNullValue())
-                .body("refreshToken", notNullValue());
+        // Сохраняем токен для очистки
+        accessToken = response.path("accessToken");
     }
 
     @Test
     @DisplayName("Создание пользователя, который уже зарегистрирован")
     public void createDuplicateUserTest() {
-        String email = getRandomEmail();
-        String name = getRandomName();
+        UserModel user = new UserModel(
+                getRandomEmail(),
+                PASSWORD,
+                getRandomName()
+        );
 
-        // Регистрируем пользователя первый раз
-        createUser(email, PASSWORD, name);
+        var firstResponse = userSteps.registerUser(user);
+        userSteps.checkRegistrationSuccess(firstResponse);
+        accessToken = firstResponse.path("accessToken");
 
-        // Пытаемся зарегистрировать того же пользователя второй раз
-        String registerRequestBody = "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD + "\", \"name\": \"" + name + "\"}";
-
-        given()
-                .header("Content-type", "application/json")
-                .body(registerRequestBody)
-                .when()
-                .post("/api/auth/register")
-                .then()
-                .statusCode(403)
-                .body("success", equalTo(false));
+        // Вторая попытка регистрации с теми же данными
+        var secondResponse = userSteps.registerUser(user);
+        userSteps.checkDuplicateUserError(secondResponse);
     }
 
     @Test
     @DisplayName("Создание пользователя без обязательного поля 'password'")
     public void createUserWithoutRequiredFieldTest() {
-        String email = getRandomEmail();
-        String name = getRandomName();
+        UserModel user = new UserModel(
+                getRandomEmail(),
+                "", // пустой пароль
+                getRandomName()
+        );
 
-        // Отсутствует поле "password"
-        String registerRequestBody = "{\"email\": \"" + email + "\", \"name\": \"" + name + "\"}";
+        var response = userSteps.registerUser(user);
+        userSteps.checkMissingFieldError(response);
+    }
 
-        given()
-                .header("Content-type", "application/json")
-                .body(registerRequestBody)
-                .when()
-                .post("/api/auth/register")
-                .then()
-                .statusCode(403)
-                .body("success", equalTo(false))
-                .body("message", notNullValue());
+    @Test
+    @DisplayName("Создание пользователя без email")
+    public void createUserWithoutEmailTest() {
+        UserModel user = new UserModel(
+                "", // пустой email
+                PASSWORD,
+                getRandomName()
+        );
+
+        var response = userSteps.registerUser(user);
+        userSteps.checkMissingFieldError(response);
+    }
+
+    @Test
+    @DisplayName("Создание пользователя без имени")
+    public void createUserWithoutNameTest() {
+        UserModel user = new UserModel(
+                getRandomEmail(),
+                PASSWORD,
+                "" //пустое имя
+        );
+
+        var response = userSteps.registerUser(user);
+        userSteps.checkMissingFieldError(response);
     }
 }

@@ -1,39 +1,26 @@
+import config.Endpoints;
+import utils.FakerGenerator;
 import io.restassured.RestAssured;
 import org.junit.Before;
-import java.util.UUID;
-
-import static io.restassured.RestAssured.given;
 
 public class BaseTest {
 
     @Before
     public void setUp() {
-        RestAssured.baseURI = "https://stellarburgers.education-services.ru";
+        RestAssured.baseURI = Endpoints.BASE_URL;
     }
 
     protected String getRandomEmail() {
-        return "test-" + UUID.randomUUID() + "@yandex.ru";
+        return FakerGenerator.getRandomEmail();
     }
 
     protected String getRandomName() {
-        return "User-" + UUID.randomUUID();
+        return FakerGenerator.getRandomName();
+    }
+
+    protected String getRandomPassword() {
+        return FakerGenerator.getRandomPassword();
     }
 
     protected final String PASSWORD = "password";
-
-    // Метод для регистрации пользователя
-    protected void createUser(String email, String password, String name) {
-        String registerRequestBody = String.format(
-                "{\"email\": \"%s\", \"password\": \"%s\", \"name\": \"%s\"}",
-                email, password, name
-        );
-
-        given()
-                .header("Content-type", "application/json")
-                .body(registerRequestBody)
-                .when()
-                .post("/api/auth/register")
-                .then()
-                .statusCode(200);
-    }
 }
