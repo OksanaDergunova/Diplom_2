@@ -3,6 +3,16 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+#.idea
+.idea/
+
+.allure
+
+src/main/resources
+
+#target
+!target/allure-results
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml

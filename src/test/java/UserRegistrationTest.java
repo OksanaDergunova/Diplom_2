@@ -1,8 +1,10 @@
 import io.qameta.allure.junit4.DisplayName;
+import models.LoginModel;
 import models.UserModel;
 import org.junit.After;
 import org.junit.Test;
 import steps.UserSteps;
+import static org.apache.http.HttpStatus.*;
 
 public class UserRegistrationTest extends BaseTest {
 
@@ -14,6 +16,13 @@ public class UserRegistrationTest extends BaseTest {
         // Очистка данных после теста, если пользователь был создан
         if (accessToken != null) {
             userSteps.deleteUser(accessToken);
+        }
+    }
+
+    private void getAccessToken(String email, String password) {
+        var loginResponse = userSteps.loginUser(new LoginModel(email, password));
+        if (loginResponse.getStatusCode() == SC_OK) {
+            accessToken = loginResponse.path("accessToken");
         }
     }
 
@@ -29,8 +38,7 @@ public class UserRegistrationTest extends BaseTest {
         var response = userSteps.registerUser(user);
         userSteps.checkRegistrationSuccess(response);
 
-        // Сохраняем токен для очистки
-        accessToken = response.path("accessToken");
+        getAccessToken(user.getEmail(), user.getPassword());
     }
 
     @Test
@@ -44,7 +52,7 @@ public class UserRegistrationTest extends BaseTest {
 
         var firstResponse = userSteps.registerUser(user);
         userSteps.checkRegistrationSuccess(firstResponse);
-        accessToken = firstResponse.path("accessToken");
+        getAccessToken(user.getEmail(), user.getPassword());
 
         // Вторая попытка регистрации с теми же данными
         var secondResponse = userSteps.registerUser(user);
